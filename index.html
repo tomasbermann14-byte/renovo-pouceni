@@ -132,7 +132,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 <section class="card">
   <h2><span class="num">2</span>Vaše údaje</h2>
 
-  <label for="jmeno">Jméno / firma</label>
+  <label for="jmeno">Jméno, příjmení / firma</label>
   <input type="text" id="jmeno" name="jmeno" autocomplete="name" required>
 
   <label for="ico">IČO <span class="opt">(nepovinné)</span></label>
@@ -424,7 +424,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 
     var rows = [
       ['Číslo zakázky', val('cislo') || '–'],
-      ['Jméno / firma', val('jmeno')], ['IČO', val('ico') || '–'],
+      ['Jméno, příjmení / firma', val('jmeno')], ['IČO', val('ico') || '–'],
       ['Telefon', val('telefon')], ['E-mail', val('email')],
       ['Adresa / místo zásahu', val('misto')],
       ['Vůz', [val('znacka'), val('model'), val('motor') ? 'motor ' + val('motor') : ''].filter(Boolean).join(' ')],
