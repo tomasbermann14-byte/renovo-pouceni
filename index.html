@@ -182,8 +182,8 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     </div>
   </div>
 
-  <span class="radiolabel">Zásah do vstřiků</span>
-  <div class="radios" id="zasahBox" role="radiogroup" aria-label="Zásah do vstřiků">
+  <span class="radiolabel">Po nevytažení komponentu</span>
+  <div class="radios" id="zasahBox" role="radiogroup" aria-label="Po nevytažení komponentu">
     <label class="check"><input type="radio" name="zasah" value="S cizím zásahem"><span>S cizím zásahem</span></label>
     <label class="check"><input type="radio" name="zasah" value="Bez zásahu"><span>Bez zásahu</span></label>
   </div>
@@ -349,7 +349,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 
   // ---- validation ----
   var required = [
-    ['jmeno','jméno / firmu'], ['telefon','telefon'], ['email','e-mail'], ['misto','adresu / místo zásahu'],
+    ['jmeno','jméno, příjmení / firmu'], ['telefon','telefon'], ['email','e-mail'], ['misto','adresu / místo zásahu'],
     ['znacka','značku vozu'], ['model','model vozu'], ['spz','SPZ'], ['pocet','druh požadované práce'], ['datum','datum']
   ];
   function validate(){
@@ -363,7 +363,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
       if (bad) { el.classList.add('invalid'); errs.push(r[1] + (v ? ' (zkontrolujte prosím)' : '')); first = first || el; }
     });
     $('zasahBox').classList.remove('invalid');
-    if (!zasahVal()) { $('zasahBox').classList.add('invalid'); errs.push('vybrat „S cizím zásahem“ nebo „Bez zásahu“'); first = first || $('zasahBox'); }
+    if (!zasahVal()) { $('zasahBox').classList.add('invalid'); errs.push('u „Po nevytažení komponentu“ vybrat „S cizím zásahem“ nebo „Bez zásahu“'); first = first || $('zasahBox'); }
     $('checkBox').classList.remove('invalid');
     if (!$('souhlas').checked) { $('checkBox').classList.add('invalid'); errs.push('zaškrtnout souhlas s poučením, cenou a podmínkami'); first = first || $('souhlas'); }
     $('sigwrap').classList.remove('invalid');
@@ -429,7 +429,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
       ['Adresa / místo zásahu', val('misto')],
       ['Vůz', [val('znacka'), val('model'), val('motor') ? 'motor ' + val('motor') : ''].filter(Boolean).join(' ')],
       ['SPZ', val('spz').toUpperCase()], ['VIN', val('vin').toUpperCase() || '–'],
-      ['Druh požadované práce', val('pocet')], ['Zásah do vstřiků', zasahVal() || '–'], ['Datum', czDate(val('datum'))]
+      ['Druh požadované práce', val('pocet')], ['Po nevytažení komponentu', zasahVal() || '–'], ['Datum', czDate(val('datum'))]
     ];
     rows.forEach(function(r){
       g.fillStyle = '#555'; g.font = '28px Arial, sans-serif'; g.fillText(r[0], x, y);
