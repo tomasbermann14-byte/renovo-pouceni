@@ -54,6 +54,9 @@ button{font:inherit;border-radius:12px;border:0;cursor:pointer;min-height:48px;p
 .done .ok{color:var(--ok);font-weight:700;font-size:18px;margin:0 0 8px}
 .done img{width:100%;border-radius:10px;border:1px solid var(--line);background:#fff}
 .actions{display:grid;gap:10px;margin-top:12px}
+.sendstatus{margin:0 0 10px;padding:10px 12px;border-radius:10px;font-weight:600;background:#f2f2f2}
+.sendstatus.ok2{background:#e6f6ea;color:#17602b}
+.sendstatus.err{background:#fdecec;color:#9b1c1c}
 .actions .primary{margin:0}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
 footer a{color:var(--signal);text-decoration:none}
@@ -217,6 +220,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 <section class="card done" id="done">
   <p class="ok">Děkujeme! Potvrzení je připravené.</p>
   <p>Uložte si ho nebo ho pošlete panu Bermannovi.</p>
+  <p class="sendstatus" id="sendStatus" role="status" aria-live="polite" hidden></p>
   <img id="preview" alt="Náhled podepsaného potvrzení">
   <div class="actions">
     <button type="button" class="primary" id="shareBtn">Odeslat / sdílet potvrzení</button>
@@ -546,6 +550,66 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
   }
 
+  // ---- automatické odeslání podepsaného PDF servisu (FormSubmit -> e-mail -> Google Disk) ----
+  var SEND_TO = 'https://formsubmit.co/tomasbermann14@gmail.com';
+  var SEND_NEXT = 'https://tomasbermann14-byte.github.io/renovo-pouceni/odeslano.html';
+  var SEND_SUBJECT = 'Renovo – podepsaný zakázkový list';
+  var sendSeq = 0;
+  function setSendStatus(kind, text){
+    var el = $('sendStatus'); el.hidden = false; el.textContent = text;
+    el.className = 'sendstatus' + (kind === 'ok' ? ' ok2' : kind === 'err' ? ' err' : '');
+  }
+  function driveName(final){
+    var who = [val('jmeno'), val('spz').toUpperCase()].filter(Boolean).join(', ') || 'klient';
+    var n = '00 Zakázkový list ' + (final ? 'dokončený' : 'podepsaný') + ' – ' + who + ' (' + czDate(val('datum')) + ').pdf';
+    return n.replace(/[\\\/:*?"<>|]+/g, '-');
+  }
+  async function autoSend(final){
+    var my = ++sendSeq;
+    setSendStatus('', 'Odesílám servisu…');
+    try {
+      if (typeof DataTransfer === 'undefined') throw new Error('no DataTransfer');
+      var name = driveName(final);
+      var pdf = await buildPdf(resultCanvas);
+      var file = new File([pdf], name, { type: 'application/pdf' });
+      var dt = new DataTransfer(); dt.items.add(file);
+      var fid = 'sendFrame' + my;
+      var ifr = document.createElement('iframe');
+      ifr.name = fid; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+      ifr.style.cssText = 'position:absolute;width:0;height:0;border:0;left:-9999px';
+      document.body.appendChild(ifr);
+      var fm = document.createElement('form');
+      fm.method = 'POST'; fm.action = SEND_TO; fm.enctype = 'multipart/form-data'; fm.target = fid; fm.style.display = 'none';
+      var fields = {
+        _subject: SEND_SUBJECT, _captcha: 'false', _template: 'table', _next: SEND_NEXT,
+        'Název souboru': name,
+        'Typ': final ? 'Dokončený zakázkový list' : 'Podepsané poučení a zakázkový list',
+        'Číslo zakázky': val('cislo'), 'Jméno / firma': val('jmeno'), 'Telefon': val('telefon'),
+        'E-mail': val('email'), 'Vůz': [val('znacka'), val('model'), val('motor')].filter(Boolean).join(' '),
+        'SPZ': val('spz').toUpperCase(), 'Datum': czDate(val('datum'))
+      };
+      Object.keys(fields).forEach(function(k){ var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = fields[k]; fm.appendChild(i); });
+      var fi = document.createElement('input'); fi.type = 'file'; fi.name = 'attachment'; fi.files = dt.files; fm.appendChild(fi);
+      if (!fi.files || !fi.files.length) throw new Error('file not attached');
+      document.body.appendChild(fm);
+      var done = false;
+      var finish = function(ok){
+        if (done) return; done = true;
+        setTimeout(function(){ fm.remove(); ifr.remove(); }, 1000);
+        if (my !== sendSeq) return;
+        if (ok) setSendStatus('ok', 'Odesláno servisu ✓');
+        else setSendStatus('err', 'Nepodařilo se odeslat, použijte tlačítko Odeslat / sdílet');
+      };
+      ifr.addEventListener('load', function(){
+        try { if (String(ifr.contentWindow.location.href).indexOf('odeslano.html') !== -1) finish(true); } catch (x) {}
+      });
+      setTimeout(function(){ finish(false); }, 45000);
+      fm.submit();
+    } catch (err) {
+      if (my === sendSeq) setSendStatus('err', 'Nepodařilo se odeslat, použijte tlačítko Odeslat / sdílet');
+    }
+  }
+
   var resultCanvas = null;
   $('f').addEventListener('submit', function(e){
     e.preventDefault();
@@ -556,6 +620,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     $('f').style.display = 'none';
     $('done').style.display = 'block';
     $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    autoSend(false);
   });
   $('editBtn').addEventListener('click', function(){ $('done').style.display = 'none'; $('f').style.display = 'block'; window.scrollTo(0, 0); resize(); });
   $('pngBtn').addEventListener('click', async function(){ if (!resultCanvas) return; download(await canvasBlob(resultCanvas, 'image/png'), fileBase() + '.png'); });
@@ -598,6 +663,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
       $('done').style.display = 'block';
       $('done').querySelector('.ok').textContent = 'Zakázkový list je připravený.';
       $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      autoSend(true);
     }, 150);
   });
   $('techBackBtn').addEventListener('click', function(){
