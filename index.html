@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Poučení klienta a zakázkový list | Renovo Servis</title>
+<title>Poučení a zakázkový list | Renovo Servis</title>
 <style>
 :root{--bg:#0f1012;--panel:#17191c;--panel2:#1d2024;--line:#2c3036;--text:#ece7dc;--muted:#a9a397;--signal:#f5c400;--err:#ff6b5b;--ok:#4cd37a;--radius:14px}
 *{box-sizing:border-box}
@@ -97,7 +97,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
   <div class="brand">Renovo Servis · vytažení vstřikovačů a žhavicích svíček</div>
 </header>
 
-<h1>Poučení klienta a zakázkový list</h1>
+<h1>Poučení a zakázkový list</h1>
 <p class="lead">Přečtěte si prosím pár důležitých bodů, vyplňte údaje a podepište se prstem.</p>
 
 <div class="jobno">
@@ -109,7 +109,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 <section class="card zhot">
   <strong>Zhotovitel</strong><br>
   Tomáš Bermann – Renovo Servis · IČO 21382484<br>
-  Na příkopech 1468/2, 408 01 Rumburk · neplátce DPH<br>
+  Na Příkopech 1468/2, 408 01 Rumburk · neplátce DPH<br>
   tel. <a href="tel:+420728227803" style="color:var(--signal);text-decoration:none">+420 728 227 803</a> · <a href="mailto:info@renovoservis.cz" style="color:var(--signal);text-decoration:none">info@renovoservis.cz</a> · vytazeni-vstriku.cz
 </section>
 
@@ -174,16 +174,9 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     </div>
   </div>
 
-  <div class="row">
-    <div>
-      <label for="pocet">Druh požadované práce</label>
-      <input type="text" id="pocet" name="druh_prace" placeholder="např. vytažení vstřiků" required>
-    </div>
-    <div>
-      <label for="datum">Datum</label>
-      <input type="date" id="datum" name="datum" required>
-    </div>
-  </div>
+  <label for="pocet">Druh požadované práce</label>
+  <input type="text" id="pocet" name="druh_prace" placeholder="např. vytažení vstřiků" required>
+  <input type="hidden" id="datum" name="datum">
 
   <span class="radiolabel">Po nevytažení komponentu</span>
   <div class="radios" id="zasahBox" role="radiogroup" aria-label="Po nevytažení komponentu">
@@ -301,13 +294,13 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 </section>
 
 <section class="card privacy">
-  <strong>Osobní údaje:</strong> údaje z tohoto poučení (jméno, kontakt, údaje o voze, podpis a datum) slouží panu Bermannovi jako doklad, že jste se s poučením seznámil/a. Správce: Tomáš Bermann – Renovo Servis, IČO 21382484, Na příkopech 1468/2, 408 01 Rumburk. Svá práva (přístup, oprava, výmaz) uplatníte na <a href="mailto:info@renovoservis.cz">info@renovoservis.cz</a>.
+  <strong>Osobní údaje:</strong> údaje z tohoto poučení (jméno, kontakt, údaje o voze, podpis a datum) slouží panu Bermannovi jako doklad, že jste se s poučením seznámil/a. Správce: Tomáš Bermann – Renovo Servis, IČO 21382484, Na Příkopech 1468/2, 408 01 Rumburk. Svá práva (přístup, oprava, výmaz) uplatníte na <a href="mailto:info@renovoservis.cz">info@renovoservis.cz</a>.
 </section>
 
 <footer>
   Renovo Servis · Tomáš Bermann<br>
   <a href="tel:+420728227803">+420 728 227 803</a> · <a href="mailto:info@renovoservis.cz">info@renovoservis.cz</a><br>
-  Na příkopech 1468/2, 408 01 Rumburk · IČO 21382484
+  Na Příkopech 1468/2, 408 01 Rumburk · IČO 21382484
 </footer>
 </div>
 
@@ -354,7 +347,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
   // ---- validation ----
   var required = [
     ['jmeno','jméno, příjmení / firmu'], ['telefon','telefon'], ['email','e-mail'], ['misto','adresu / místo zásahu'],
-    ['znacka','značku vozu'], ['model','model vozu'], ['spz','SPZ'], ['pocet','druh požadované práce'], ['datum','datum']
+    ['znacka','značku vozu'], ['model','model vozu'], ['spz','SPZ'], ['pocet','druh požadované práce']
   ];
   function validate(){
     var errs = [], first = null;
@@ -415,16 +408,16 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#111'; g.textBaseline = 'top';
     var x = 90, y = 80;
-    g.font = 'bold 54px Arial, sans-serif'; g.fillText(techFilled ? 'Zakázkový list a poučení klienta' : 'Potvrzení poučení klienta', x, y); y += 70;
+    g.font = 'bold 54px Arial, sans-serif'; g.fillText('Poučení a zakázkový list', x, y); y += 70;
     g.font = '26px Arial, sans-serif'; g.fillStyle = '#444';
-    g.fillText('Renovo Servis – Tomáš Bermann · IČO 21382484 · Na příkopech 1468/2, 408 01 Rumburk', x, y); y += 36;
+    g.fillText('Renovo Servis – Tomáš Bermann · IČO 21382484 · Na Příkopech 1468/2, 408 01 Rumburk', x, y); y += 36;
     g.fillText('tel. +420 728 227 803 · info@renovoservis.cz', x, y); y += 50;
     g.strokeStyle = '#f5c400'; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.lineTo(W - x, y); g.stroke(); y += 36;
 
     g.fillStyle = '#111'; g.font = 'bold 30px Arial, sans-serif';
     g.fillText('Zhotovitel: Tomáš Bermann – Renovo Servis, IČO 21382484', x, y); y += 38;
     g.fillStyle = '#444'; g.font = '24px Arial, sans-serif';
-    g.fillText('Na příkopech 1468/2, 408 01 Rumburk · neplátce DPH · vytazeni-vstriku.cz', x, y); y += 46;
+    g.fillText('Na Příkopech 1468/2, 408 01 Rumburk · neplátce DPH · vytazeni-vstriku.cz', x, y); y += 46;
 
     var rows = [
       ['Číslo zakázky', val('cislo') || '–'],
@@ -433,7 +426,7 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
       ['Adresa / místo zásahu', val('misto')],
       ['Vůz', [val('znacka'), val('model'), val('motor') ? 'motor ' + val('motor') : ''].filter(Boolean).join(' ')],
       ['SPZ', val('spz').toUpperCase()], ['VIN', val('vin').toUpperCase() || '–'],
-      ['Druh požadované práce', val('pocet')], ['Po nevytažení komponentu', zasahVal() || '–'], ['Datum', czDate(val('datum'))]
+      ['Druh požadované práce', val('pocet')], ['Po nevytažení komponentu', zasahVal() || '–'], ['Datum vyplnění', czDate(val('datum'))]
     ];
     rows.forEach(function(r){
       g.fillStyle = '#555'; g.font = '28px Arial, sans-serif'; g.fillText(r[0], x, y);
