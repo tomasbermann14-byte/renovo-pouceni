@@ -596,7 +596,13 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
       ifr.addEventListener('load', function(){
         try { if (String(ifr.contentWindow.location.href).indexOf('odeslano.html') !== -1) finish(true); } catch (x) {}
       });
-      setTimeout(function(){ finish(false); }, 45000);
+      // FormSubmit s přílohou PDF může odpovídat i déle než minutu; návrat do odeslano.html navíc
+      // nemusí být v prohlížeči ověřitelný. Po 180 s proto nehlásíme chybu, jen neutrální informaci,
+      // a pokud se potvrzení objeví později, přepne se na „Odesláno servisu ✓“.
+      setTimeout(function(){
+        if (done || my !== sendSeq) return;
+        setSendStatus('', 'Formulář byl odeslán servisu. Na potvrzení se ještě čeká – prosím neodesílejte jej znovu. Pokud se potvrzení nezobrazí, můžete pro jistotu použít tlačítko Odeslat / sdílet potvrzení.');
+      }, 180000);
       fm.submit();
     } catch (err) {
       if (my === sendSeq) setSendStatus('err', 'Nepodařilo se odeslat, použijte tlačítko Odeslat / sdílet');
