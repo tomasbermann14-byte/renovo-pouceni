@@ -64,6 +64,8 @@ footer a{color:var(--signal);text-decoration:none}
 .jobno{background:var(--panel);border:1px solid var(--signal);border-radius:var(--radius);padding:12px 16px;margin:0 0 16px}
 .jobno label{margin-top:0}
 .jobno input{font-weight:700;letter-spacing:.04em;color:var(--signal)}
+.jobno input[readonly]{pointer-events:none;cursor:default;opacity:.92}
+body:not(.renovo-mode) .renovo-only{display:none!important}
 textarea{width:100%;font:inherit;font-size:17px;color:var(--text);background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:12px;min-height:90px;outline:none;resize:vertical}
 textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.18)}
 .tech{border-color:#4a6fa5}
@@ -102,8 +104,8 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 
 <div class="jobno">
   <label for="cislo">Číslo zakázky</label>
-  <input type="text" id="cislo" name="cislo" autocomplete="off">
-  <p class="hint">Číslo se vytvoří samo, lze ho upravit.</p>
+  <input type="text" id="cislo" name="cislo" autocomplete="off" readonly tabindex="-1" aria-readonly="true">
+  <p class="hint" id="cisloHint">Číslo zakázky se vytvoří automaticky.</p>
 </div>
 
 <section class="card zhot">
@@ -219,13 +221,13 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     <button type="button" class="primary" id="shareBtn">Odeslat / sdílet potvrzení</button>
     <button type="button" class="secondary" id="pdfBtn">Stáhnout jako PDF</button>
     <button type="button" class="secondary" id="pngBtn">Stáhnout jako obrázek (PNG)</button>
-    <button type="button" class="secondary" id="techBtn">Doplnit po dokončení (Renovo Servis)</button>
-    <button type="button" class="secondary" id="editBtn">Upravit údaje</button>
+    <button type="button" class="secondary renovo-only" id="techBtn">Doplnit po dokončení (Renovo Servis)</button>
+    <button type="button" class="secondary renovo-only" id="editBtn">Upravit údaje</button>
   </div>
 </section>
 
 
-<section class="card tech" id="tech">
+<section class="card tech renovo-only" id="tech">
   <span class="techbadge">Jen pro Renovo Servis</span>
   <h2><span class="num">5</span>Vyplní Renovo Servis po dokončení</h2>
   <p class="summary" id="techSummary"></p>
@@ -307,9 +309,14 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
+  var isRenovoMode = false;
+  try { isRenovoMode = new URLSearchParams(window.location.search).get('renovo') === '1'; } catch (x) {}
+  if (isRenovoMode) document.body.classList.add('renovo-mode');
+
   var today = new Date();
   var pad = function(n){ return (n < 10 ? '0' : '') + n; };
-  $('datum').value = today.getFullYear() + '-' + pad(today.getMonth()+1) + '-' + pad(today.getDate());
+  var lockedDatum = today.getFullYear() + '-' + pad(today.getMonth()+1) + '-' + pad(today.getDate());
+  $('datum').value = lockedDatum;
   function genCislo(d){
     var rnd;
     if (window.crypto && crypto.getRandomValues) {
@@ -320,7 +327,30 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     }
     return 'Z' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '-' + rnd;
   }
-  $('cislo').value = genCislo(today);
+  var lockedCislo = genCislo(today);
+  var cisloEl = $('cislo');
+  cisloEl.value = lockedCislo;
+  if (isRenovoMode) {
+    cisloEl.readOnly = false;
+    cisloEl.removeAttribute('readonly');
+    cisloEl.removeAttribute('tabindex');
+    cisloEl.removeAttribute('aria-readonly');
+    if ($('cisloHint')) $('cisloHint').textContent = 'Režim Renovo: číslo zakázky lze upravit.';
+  } else {
+    cisloEl.readOnly = true;
+    cisloEl.tabIndex = -1;
+    var enforceLocked = function(){
+      if (cisloEl.value !== lockedCislo) cisloEl.value = lockedCislo;
+      if ($('datum').value !== lockedDatum) $('datum').value = lockedDatum;
+    };
+    ['input', 'change', 'beforeinput', 'keydown', 'paste', 'cut'].forEach(function(ev){
+      cisloEl.addEventListener(ev, function(e){ if (ev !== 'input' && ev !== 'change') e.preventDefault(); enforceLocked(); });
+    });
+    ['tech', 'techBtn', 'editBtn'].forEach(function(id){
+      var el = $(id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+  }
   function snap(cv){ var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return { img: c, w: c.width, h: c.height }; }
   var clientSigImg = null, techSigImg = null, techFilled = false;
 
@@ -622,6 +652,11 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
   var resultCanvas = null;
   $('f').addEventListener('submit', function(e){
     e.preventDefault();
+    if (!isRenovoMode) {
+      cisloEl.value = lockedCislo;
+      $('datum').value = lockedDatum;
+      techFilled = false;
+    }
     if (!validate()) return;
     clientSigImg = snap(clientPad.canvas);
     resultCanvas = buildImage();
@@ -631,7 +666,9 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
     autoSend(false);
   });
-  $('editBtn').addEventListener('click', function(){ $('done').style.display = 'none'; $('f').style.display = 'block'; window.scrollTo(0, 0); resize(); });
+  if (isRenovoMode && $('editBtn')) {
+    $('editBtn').addEventListener('click', function(){ $('done').style.display = 'none'; $('f').style.display = 'block'; window.scrollTo(0, 0); resize(); });
+  }
   $('pngBtn').addEventListener('click', async function(){ if (!resultCanvas) return; download(await canvasBlob(resultCanvas, 'image/png'), fileBase() + '.png'); });
   $('pdfBtn').addEventListener('click', async function(){ if (!resultCanvas) return; download(await buildPdf(resultCanvas), fileBase() + '.pdf'); });
   $('shareBtn').addEventListener('click', async function(){
@@ -645,41 +682,43 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
     download(pdf, fileBase() + '.pdf');
   });
 
-  // ---- technician mode ----
-  function showTech(){
-    $('done').style.display = 'none';
-    $('f').style.display = 'none';
-    $('tech').style.display = 'block';
-    if (!techPad) techPad = makePad('tsig', 'tsigph', 'tsigwrap', 'clearTSig');
-    setTimeout(function(){ techPad.resize(); }, 50);
-    if (!$('predani').value) $('predani').value = $('datum').value;
-    $('techSummary').textContent = 'Zakázka č. ' + (val('cislo') || '–') + ' · ' + val('jmeno') + ' · ' + [val('znacka'), val('model')].filter(Boolean).join(' ') + ' · SPZ ' + val('spz').toUpperCase();
-    recalc();
-    $('tech').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-  $('techBtn').addEventListener('click', showTech);
-  ['km','kmsazba'].forEach(function(id){ $(id).addEventListener('input', function(){ recalc(); }); });
-  $('vyjezd').addEventListener('change', function(){ recalc(); });
-  $('techDoneBtn').addEventListener('click', function(){
-    techFilled = true;
-    if (techPad && techPad.has) {
-      techSigImg = snap(techPad.canvas);
-    } else { techSigImg = null; }
-    setTimeout(function(){
-      resultCanvas = buildImage();
-      $('preview').src = resultCanvas.toDataURL('image/png');
+  // ---- technician mode (only when ?renovo=1) ----
+  if (isRenovoMode && $('tech') && $('techBtn')) {
+    function showTech(){
+      $('done').style.display = 'none';
+      $('f').style.display = 'none';
+      $('tech').style.display = 'block';
+      if (!techPad) techPad = makePad('tsig', 'tsigph', 'tsigwrap', 'clearTSig');
+      setTimeout(function(){ techPad.resize(); }, 50);
+      if (!$('predani').value) $('predani').value = $('datum').value;
+      $('techSummary').textContent = 'Zakázka č. ' + (val('cislo') || '–') + ' · ' + val('jmeno') + ' · ' + [val('znacka'), val('model')].filter(Boolean).join(' ') + ' · SPZ ' + val('spz').toUpperCase();
+      recalc();
+      $('tech').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    $('techBtn').addEventListener('click', showTech);
+    ['km','kmsazba'].forEach(function(id){ $(id).addEventListener('input', function(){ recalc(); }); });
+    $('vyjezd').addEventListener('change', function(){ recalc(); });
+    $('techDoneBtn').addEventListener('click', function(){
+      techFilled = true;
+      if (techPad && techPad.has) {
+        techSigImg = snap(techPad.canvas);
+      } else { techSigImg = null; }
+      setTimeout(function(){
+        resultCanvas = buildImage();
+        $('preview').src = resultCanvas.toDataURL('image/png');
+        $('tech').style.display = 'none';
+        $('done').style.display = 'block';
+        $('done').querySelector('.ok').textContent = 'Zakázkový list je připravený.';
+        $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        autoSend(true);
+      }, 150);
+    });
+    $('techBackBtn').addEventListener('click', function(){
       $('tech').style.display = 'none';
       $('done').style.display = 'block';
-      $('done').querySelector('.ok').textContent = 'Zakázkový list je připravený.';
       $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      autoSend(true);
-    }, 150);
-  });
-  $('techBackBtn').addEventListener('click', function(){
-    $('tech').style.display = 'none';
-    $('done').style.display = 'block';
-    $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+    });
+  }
 })();
 </script>
 </body>
