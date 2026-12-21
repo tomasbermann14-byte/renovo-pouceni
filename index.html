@@ -310,7 +310,17 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
   var today = new Date();
   var pad = function(n){ return (n < 10 ? '0' : '') + n; };
   $('datum').value = today.getFullYear() + '-' + pad(today.getMonth()+1) + '-' + pad(today.getDate());
-  $('cislo').value = 'Z' + today.getFullYear() + pad(today.getMonth()+1) + pad(today.getDate()) + '-' + pad(today.getHours()) + pad(today.getMinutes());
+  function genCislo(d){
+    var rnd;
+    if (window.crypto && crypto.getRandomValues) {
+      var a = new Uint16Array(1); crypto.getRandomValues(a);
+      rnd = String(10 + (a[0] % 90));
+    } else {
+      rnd = String(Math.floor(10 + Math.random() * 90));
+    }
+    return 'Z' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '-' + rnd;
+  }
+  $('cislo').value = genCislo(today);
   function snap(cv){ var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return { img: c, w: c.width, h: c.height }; }
   var clientSigImg = null, techSigImg = null, techFilled = false;
 
