@@ -326,19 +326,32 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
   var pad = function(n){ return (n < 10 ? '0' : '') + n; };
   var lockedDatum = today.getFullYear() + '-' + pad(today.getMonth()+1) + '-' + pad(today.getDate());
   $('datum').value = lockedDatum;
-  function genCislo(d){
-    var rnd;
-    if (window.crypto && crypto.getRandomValues) {
-      var a = new Uint16Array(1); crypto.getRandomValues(a);
-      rnd = String(10 + (a[0] % 90));
-    } else {
-      rnd = String(Math.floor(10 + Math.random() * 90));
-    }
-    return 'Z' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '-' + rnd;
+  // sequential order number (Č. zakázky): counter.json in the repo root holds the last used number
+  var CISLO_FALLBACK = { lastNumber: 4, nextNumber: 5, prefix: '', pad: 0 };
+  function fmtCislo(c){
+    var n = String(c.nextNumber != null ? c.nextNumber : (Number(c.lastNumber) + 1));
+    var p = Number(c.pad) || 0; while (n.length < p) n = '0' + n;
+    return (c.prefix || '') + n;
   }
+  function genCislo(d){ return fmtCislo(CISLO_FALLBACK); }
+
   var lockedCislo = genCislo(today);
   var cisloEl = $('cislo');
   cisloEl.value = lockedCislo;
+  try {
+    if (window.fetch && location.protocol.indexOf('http') === 0) {
+      var cisloBefore = lockedCislo;
+      fetch('./counter.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function(r){ if (!r.ok) throw new Error('counter ' + r.status); return r.json(); })
+        .then(function(c){
+          if (!c || (c.nextNumber == null && c.lastNumber == null)) return;
+          var v = fmtCislo(c);
+          if (cisloEl.value === cisloBefore) cisloEl.value = v;
+          lockedCislo = v;
+          if (!isRenovoMode) cisloEl.value = v;
+        }).catch(function(){});
+    }
+  } catch (x) {}
   if (isRenovoMode) {
     cisloEl.readOnly = false;
     cisloEl.removeAttribute('readonly');
