@@ -312,6 +312,15 @@ textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px rgba(245,196,0,.1
   var isRenovoMode = false;
   try { isRenovoMode = new URLSearchParams(window.location.search).get('renovo') === '1'; } catch (x) {}
   if (isRenovoMode) document.body.classList.add('renovo-mode');
+  if (!isRenovoMode) {
+    // client mode: every owner-only (Renovo) field is hidden AND disabled so the client cannot edit it
+    document.querySelectorAll('.renovo-only').forEach(function(el){
+      var list = el.matches('input,textarea,select,button') ? [el] : [];
+      Array.prototype.push.apply(list, el.querySelectorAll('input,textarea,select,button'));
+      list.forEach(function(f){ f.disabled = true; f.readOnly = true; f.tabIndex = -1; f.setAttribute('aria-disabled','true'); });
+      el.setAttribute('aria-hidden','true'); el.setAttribute('inert','');
+    });
+  }
 
   var today = new Date();
   var pad = function(n){ return (n < 10 ? '0' : '') + n; };
